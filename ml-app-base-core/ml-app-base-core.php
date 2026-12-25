@@ -3,7 +3,7 @@
  * Plugin Name: ML App Base Core
  * Plugin URI:  https://mlopesdesign.com.br
  * Description: Base WordPress backend for reusable native mobile apps: auth, users, devices, FCM push, internal notifications, menu/cardapio, home, news, events, photo albums, settings, logs and debugging.
- * Version:     1.2.0
+ * Version:     1.2.1
  * Author:      ML Lopes Design
  * Author URI:  https://mlopesdesign.com.br
  * Text Domain: ml-app-base-core
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'ML_APP_BASE_CORE_VERSION',  '1.2.0' );
+define( 'ML_APP_BASE_CORE_VERSION',  '1.2.1' );
 define( 'ML_APP_BASE_CORE_FILE',     __FILE__ );
 define( 'ML_APP_BASE_CORE_PATH',     plugin_dir_path( __FILE__ ) );
 define( 'ML_APP_BASE_CORE_URL',      plugin_dir_url( __FILE__ ) );

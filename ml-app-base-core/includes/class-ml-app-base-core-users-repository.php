@@ -405,6 +405,8 @@ class ML_App_Base_Core_Users_Repository {
 		$table = ML_App_Base_Core_Database::table( 'ml_app_base_users' );
 		$now   = current_time( 'mysql' );
 
+		self::release_deleted_email( $data['email'] );
+
 		$public_id = wp_generate_uuid4();
 
 		$row = array(
@@ -466,9 +468,33 @@ class ML_App_Base_Core_Users_Repository {
 			}
 		}
 
+		if ( isset( $data['email'] ) ) {
+			self::release_deleted_email( $data['email'] );
+		}
+
 		// $extra é só interno (nunca vem do pedido).
 		$result = $wpdb->update( $table, array_merge( $data, $extra ), array( 'id' => (int) $user_id ) );
 		return false !== $result;
+	}
+
+	/**
+	 * A conta excluída continua no banco, mas não prende o endereço: antes de outra conta
+	 * usar o e-mail, o antigo vira "endereco.excluido-ID-SORTEIO.invalid".
+	 *
+	 * @param string $email E-mail que vai ser gravado.
+	 * @return void
+	 */
+	private static function release_deleted_email( $email ) {
+		global $wpdb;
+		$table = ML_App_Base_Core_Database::table( 'ml_app_base_users' );
+		$wpdb->query(
+			$wpdb->prepare(
+				"UPDATE `{$table}` SET email = CONCAT( LEFT( email, 135 ), '.excluido-', id, '-', %s, '.invalid' )
+				WHERE email = %s AND deleted_at IS NOT NULL",
+				strtolower( wp_generate_password( 12, false ) ),
+				sanitize_email( $email )
+			)
+		);
 	}
 
 	/**
