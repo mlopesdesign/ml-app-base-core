@@ -110,13 +110,17 @@ class ML_App_Base_Core_Auth {
 		}
 
 		if ( ML_App_Base_Core_Users_Repository::is_email_blocked( $email ) ) {
-			ML_App_Base_Core_Rate_Limit::attempt( 'register_refused', $ip, 15, HOUR_IN_SECONDS );
+			if ( ! ML_App_Base_Core_Rate_Limit::attempt( 'register_refused', $ip, 15, HOUR_IN_SECONDS ) ) {
+				return ML_App_Base_Core_Rate_Limit::response();
+			}
 			return ML_App_Base_Core_Response::error( 'email_blocked', __( 'Este e-mail está bloqueado neste app.', 'ml-app-base-core' ), 403 );
 		}
 
 		// Duplicate email check.
 		if ( ML_App_Base_Core_Users_Repository::email_exists( $email ) ) {
-			ML_App_Base_Core_Rate_Limit::attempt( 'register_refused', $ip, 15, HOUR_IN_SECONDS );
+			if ( ! ML_App_Base_Core_Rate_Limit::attempt( 'register_refused', $ip, 15, HOUR_IN_SECONDS ) ) {
+				return ML_App_Base_Core_Rate_Limit::response();
+			}
 			return ML_App_Base_Core_Response::error( 'email_already_exists', __( 'Este e-mail já está cadastrado.', 'ml-app-base-core' ), 409 );
 		}
 
@@ -225,6 +229,10 @@ class ML_App_Base_Core_Auth {
 			return ML_App_Base_Core_Response::error( 'account_inactive', __( 'Esta conta não está mais ativa.', 'ml-app-base-core' ), 403 );
 		}
 
+		if ( ! empty( $user->reset_hold_until ) ) {
+			ML_App_Base_Core_Users_Repository::clear_reset_hold( $user->id );
+		}
+
 		// Issue new session token.
 		$plain_token = ML_App_Base_Core_Token_Service::create_session( $user_id );
 		if ( ! $plain_token ) {
@@ -326,25 +334,32 @@ class ML_App_Base_Core_Auth {
 			}
 		}
 
-		$updated = ML_App_Base_Core_Users_Repository::update( $user->id, $params );
+		$changed = isset( $params['email'] ) && 0 !== strcasecmp( $params['email'], $user->email );
+		$extra   = array();
+		if ( $changed ) {
+			// Token roubado não pode virar dono da conta: sem a senha atual, a recuperação por
+			// código fica parada até alguém entrar com a senha. Senha conferida antes de gravar.
+			$current = self::text( $params, 'current_password' );
+			$hash    = ML_App_Base_Core_Users_Repository::get_any_password_hash_by_email( $user->email );
+			$proved  = '' !== $current && $hash
+				&& ML_App_Base_Core_Rate_Limit::attempt( 'current_password', $user->id, 5, 15 * MINUTE_IN_SECONDS )
+				&& wp_check_password( $current, $hash );
+			$extra   = array(
+				'email_verified_at' => null,
+				'reset_hold_until'  => $proved ? null : '9999-12-31 00:00:00',
+			);
+		}
+
+		$updated = ML_App_Base_Core_Users_Repository::update( $user->id, $params, $extra );
 
 		if ( ! $updated ) {
 			return ML_App_Base_Core_Response::server_error();
 		}
 
-		if ( isset( $params['email'] ) && 0 !== strcasecmp( $params['email'], $user->email ) ) {
-			ML_App_Base_Core_Users_Repository::set_email_verified( $user->id, false );
-
-			// Token roubado não pode virar dono da conta: sem a senha atual, a recuperação
-			// por código fica parada por 7 dias, e o e-mail antigo é avisado.
-			$current = self::text( $params, 'current_password' );
-			$hash    = ML_App_Base_Core_Users_Repository::get_any_password_hash_by_email( $params['email'] );
-			$proved  = '' !== $current && $hash
-				&& ML_App_Base_Core_Rate_Limit::attempt( 'current_password', $user->id, 5, 15 * MINUTE_IN_SECONDS )
-				&& wp_check_password( $current, $hash );
-			if ( ! $proved ) {
-				ML_App_Base_Core_Users_Repository::hold_reset( $user->id, 7 * DAY_IN_SECONDS );
-			}
+		// Aviso ao e-mail antigo, com limite para não virar disparador de mensagens.
+		if ( $changed
+			&& ML_App_Base_Core_Rate_Limit::attempt( 'email_notice_user', $user->id, 3, HOUR_IN_SECONDS )
+			&& ML_App_Base_Core_Rate_Limit::attempt( 'email_notice_ip', ML_App_Base_Core_Rate_Limit::ip(), 10, HOUR_IN_SECONDS ) ) {
 			wp_mail(
 				$user->email,
 				sprintf( /* translators: %s: site name */ __( '[%s] O e-mail da sua conta foi trocado', 'ml-app-base-core' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ),
@@ -421,7 +436,9 @@ class ML_App_Base_Core_Auth {
 
 		$user = ML_App_Base_Core_Users_Repository::find_by_email( $email );
 		if ( self::can_reset( $user, $email ) ) {
-			ML_App_Base_Core_Codes::send( 'reset', $user->email, true );
+			ML_App_Base_Core_Codes::send( 'reset', $user->email, $user->id, true );
+		} else {
+			wp_hash_password( 'sem-conta' ); // Mesmo tempo de resposta com ou sem conta.
 		}
 
 		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Se este e-mail tiver uma conta, enviamos um código para ele.', 'ml-app-base-core' ) ) );
@@ -449,7 +466,7 @@ class ML_App_Base_Core_Auth {
 		}
 
 		$user = $email ? ML_App_Base_Core_Users_Repository::find_by_email( $email ) : null;
-		if ( ! self::can_reset( $user, $email ) || ! ML_App_Base_Core_Codes::check( 'reset', $user->email, $code ) ) {
+		if ( ! self::can_reset( $user, $email ) || ! ML_App_Base_Core_Codes::check( 'reset', $user->email, $code, $user->id ) ) {
 			return ML_App_Base_Core_Response::error( 'invalid_code', __( 'Código inválido ou vencido. Peça um novo.', 'ml-app-base-core' ), 400 );
 		}
 
@@ -481,7 +498,7 @@ class ML_App_Base_Core_Auth {
 			return ML_App_Base_Core_Rate_Limit::response();
 		}
 
-		if ( ! ML_App_Base_Core_Codes::send( 'verify', $user->email ) ) {
+		if ( ! ML_App_Base_Core_Codes::send( 'verify', $user->email, $user->id ) ) {
 			return ML_App_Base_Core_Response::server_error( __( 'Não foi possível enviar o e-mail agora. Tente mais tarde.', 'ml-app-base-core' ) );
 		}
 
@@ -501,7 +518,7 @@ class ML_App_Base_Core_Auth {
 		}
 
 		$params = self::params( $request );
-		if ( ! ML_App_Base_Core_Codes::check( 'verify', $user->email, trim( self::text( $params, 'code' ) ) ) ) {
+		if ( ! ML_App_Base_Core_Codes::check( 'verify', $user->email, trim( self::text( $params, 'code' ) ), $user->id ) ) {
 			return ML_App_Base_Core_Response::error( 'invalid_code', __( 'Código inválido ou vencido. Peça um novo.', 'ml-app-base-core' ), 400 );
 		}
 		ML_App_Base_Core_Users_Repository::set_email_verified( $user->id, true );
@@ -509,7 +526,7 @@ class ML_App_Base_Core_Auth {
 		return ML_App_Base_Core_Response::success( array( 'message' => __( 'E-mail confirmado.', 'ml-app-base-core' ) ) );
 	}
 
-	/** Pode recuperar a senha: conta ativa, sem bloqueio e sem troca de e-mail recente. */
+	/** Pode recuperar a senha: conta ativa, sem bloqueio e sem troca de e-mail sem a senha. */
 	private static function can_reset( $user, $email ) {
 		return $user && 'active' === $user->status
 			&& ! ML_App_Base_Core_Users_Repository::is_email_blocked( $email )

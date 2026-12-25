@@ -17,6 +17,10 @@ class ML_App_Base_Core_Rate_Limit {
 		$ip = (string) apply_filters( 'ml_app_base_client_ip', $ip );
 		$bin = filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ? inet_pton( $ip ) : false;
 		if ( false !== $bin ) {
+			// IPv4 entregue no formato ::ffff:a.b.c.d continua sendo um IPv4.
+			if ( str_repeat( "\0", 10 ) . "\xff\xff" === substr( $bin, 0, 12 ) ) {
+				return inet_ntop( substr( $bin, 12 ) );
+			}
 			return inet_ntop( substr( $bin, 0, 8 ) . str_repeat( "\0", 8 ) ) . '/64';
 		}
 		return $ip;
@@ -42,11 +46,12 @@ class ML_App_Base_Core_Rate_Limit {
 
 	/** Lê o transient sem o cache desta requisição. */
 	public static function read( $key ) {
-		if ( ! wp_using_ext_object_cache() ) {
-			wp_cache_delete( '_transient_' . $key, 'options' );
-			wp_cache_delete( '_transient_timeout_' . $key, 'options' );
-			wp_cache_delete( 'notoptions', 'options' );
+		if ( wp_using_ext_object_cache() ) {
+			return wp_cache_get( $key, 'transient', true ); // true: ignora a cópia em memória.
 		}
+		wp_cache_delete( '_transient_' . $key, 'options' );
+		wp_cache_delete( '_transient_timeout_' . $key, 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
 		return get_transient( $key );
 	}
 

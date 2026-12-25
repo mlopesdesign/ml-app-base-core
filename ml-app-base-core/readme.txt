@@ -26,7 +26,7 @@ Upload the ZIP as a normal WordPress plugin and activate it.
 = 1.2.0 =
 * Limite de tentativas: login (5 erros por e-mail e IP em 15 minutos) e cadastro (10 contas por IP por hora). Resposta 429 `too_many_requests`.
 * Recuperar senha por código no e-mail: `POST /auth/password/forgot` e `POST /auth/password/reset`.
-* Trocar o e-mail sem enviar `current_password` suspende a recuperação de senha por 7 dias e avisa o e-mail antigo.
+* Trocar o e-mail sem enviar `current_password` suspende a recuperação de senha até o próximo login com senha e avisa o e-mail antigo.
 * Confirmação de e-mail opcional: `POST /auth/email/send-code` e `POST /auth/email/verify`; o perfil passa a trazer `email_verified`.
 * Mensagens do app em português (os códigos de erro não mudaram).
 * Login só informa conta ou e-mail bloqueado a quem acerta a senha.

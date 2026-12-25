@@ -23,12 +23,15 @@ class ML_App_Base_Core_Codes {
 	 * Gera o código, guarda o hash e envia por e-mail.
 	 * Com $depois, o envio fica para depois da resposta: o tempo não revela se há conta.
 	 */
-	public static function send( $purpose, $email, $depois = false ) {
+	public static function send( $purpose, $email, $user_id, $depois = false ) {
 		$code = str_pad( (string) random_int( 0, 999999 ), 6, '0', STR_PAD_LEFT );
-		set_transient(
-			self::key( $purpose, $email ),
-			array( 'hash' => wp_hash_password( $code ), 'tries' => 0, 'exp' => time() + self::TTL ),
-			self::TTL
+		$key  = self::key( $purpose, $email );
+		$data = array( 'hash' => wp_hash_password( $code ), 'user' => (int) $user_id, 'tries' => 0, 'exp' => time() + self::TTL );
+		ML_App_Base_Core_Rate_Limit::locked(
+			$key,
+			static function () use ( $key, $data ) {
+				return set_transient( $key, $data, self::TTL );
+			}
 		);
 
 		$site    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
@@ -61,13 +64,14 @@ class ML_App_Base_Core_Codes {
 	}
 
 	/** Confere o código. Código certo é consumido. Conferências em fila: o limite de 5 não se fura. */
-	public static function check( $purpose, $email, $code ) {
+	public static function check( $purpose, $email, $code, $user_id ) {
 		$key = self::key( $purpose, $email );
 		return ML_App_Base_Core_Rate_Limit::locked(
 			$key,
-			static function () use ( $key, $code ) {
+			static function () use ( $key, $code, $user_id ) {
 				$data = ML_App_Base_Core_Rate_Limit::read( $key );
-				if ( ! is_array( $data ) || $data['exp'] <= time() || $data['tries'] >= self::MAX_TRIES ) {
+				if ( ! is_array( $data ) || $data['exp'] <= time() || $data['tries'] >= self::MAX_TRIES
+					|| (int) $data['user'] !== (int) $user_id ) {
 					return false;
 				}
 				if ( ! wp_check_password( (string) $code, $data['hash'] ) ) {

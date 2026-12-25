@@ -147,17 +147,16 @@ class ML_App_Base_Core_Users_Repository {
 	}
 
 	/**
-	 * Para a recuperação de senha por um tempo (e-mail trocado sem a senha atual).
+	 * Libera a recuperação de senha (quem sabe a senha provou que é o dono).
 	 *
 	 * @param int $user_id App user ID.
-	 * @param int $seconds Duração.
 	 * @return void
 	 */
-	public static function hold_reset( $user_id, $seconds ) {
+	public static function clear_reset_hold( $user_id ) {
 		global $wpdb;
 		$wpdb->update(
 			ML_App_Base_Core_Database::table( 'ml_app_base_users' ),
-			array( 'reset_hold_until' => gmdate( 'Y-m-d H:i:s', time() + $seconds ) ),
+			array( 'reset_hold_until' => null ),
 			array( 'id' => (int) $user_id )
 		);
 	}
@@ -438,7 +437,7 @@ class ML_App_Base_Core_Users_Repository {
 	 * @param array $fields  Associative array of allowed fields to update.
 	 * @return bool
 	 */
-	public static function update( $user_id, array $fields ) {
+	public static function update( $user_id, array $fields, array $extra = array() ) {
 		global $wpdb;
 		$table = ML_App_Base_Core_Database::table( 'ml_app_base_users' );
 
@@ -467,7 +466,8 @@ class ML_App_Base_Core_Users_Repository {
 			}
 		}
 
-		$result = $wpdb->update( $table, $data, array( 'id' => (int) $user_id ) );
+		// $extra é só interno (nunca vem do pedido).
+		$result = $wpdb->update( $table, array_merge( $data, $extra ), array( 'id' => (int) $user_id ) );
 		return false !== $result;
 	}
 
