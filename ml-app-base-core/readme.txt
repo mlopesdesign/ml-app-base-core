@@ -2,9 +2,9 @@
 Contributors: mlopesdesign
 Tags: mobile app, rest api, firebase, fcm, notifications, menu, events, news, gallery
 Requires at least: 6.0
-Tested up to: 6.8
-Requires PHP: 7.4
-Stable tag: 1.1.1
+Tested up to: 7.2
+Requires PHP: 8.1
+Stable tag: 1.2.0
 License: GPLv2 or later
 
 Base WordPress backend for reusable native mobile apps.
@@ -22,6 +22,17 @@ REST namespace: /wp-json/ml-app-base/v1
 Upload the ZIP as a normal WordPress plugin and activate it.
 
 == Changelog ==
+
+= 1.2.0 =
+* Limite de tentativas: login (5 erros por e-mail e IP em 15 minutos) e cadastro (10 contas por IP por hora). Resposta 429 `too_many_requests`.
+* Recuperar senha por código no e-mail: `POST /auth/password/forgot` e `POST /auth/password/reset`.
+* Trocar o e-mail sem enviar `current_password` suspende a recuperação de senha por 7 dias e avisa o e-mail antigo.
+* Confirmação de e-mail opcional: `POST /auth/email/send-code` e `POST /auth/email/verify`; o perfil passa a trazer `email_verified`.
+* Mensagens do app em português (os códigos de erro não mudaram).
+* Login só informa conta ou e-mail bloqueado a quem acerta a senha.
+* A sessão se renova enquanto o app é usado (teto de 1 ano).
+* Painel nas cores e com o logo oficiais ML Lopes Design.
+* Atualizador comum dos plugins ML. Passa a exigir PHP 8.1.
 
 = 1.1.1 =
 * Atualizacoes passam a vir do repositorio publico mlopesdesign/ml-app-base-core-releases (somente ZIPs).

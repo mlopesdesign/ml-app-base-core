@@ -54,6 +54,9 @@ class ML_App_Base_Core {
 		// Register REST API routes.
 		add_action( 'rest_api_init', array( 'ML_App_Base_Core_REST_API', 'register_routes' ) );
 
+		// A atualização automática não passa pelo painel: o app também confere o banco.
+		add_action( 'rest_api_init', array( $this, 'maybe_upgrade_schema' ), 5 );
+
 		// Process scheduled push notifications created in the admin panel.
 		add_action( 'ml_app_base_core_send_scheduled_notification', array( 'ML_App_Base_Core_Admin', 'send_scheduled_notification' ), 10, 1 );
 
@@ -71,7 +74,8 @@ class ML_App_Base_Core {
 	 * @return void
 	 */
 	public function maybe_upgrade_schema() {
-		if ( ! ML_App_Base_Core_Database::is_schema_current() ) {
+		if ( ! ML_App_Base_Core_Database::is_schema_current() && ! get_transient( 'mlab_schema_try' ) ) {
+			set_transient( 'mlab_schema_try', 1, 5 * MINUTE_IN_SECONDS );
 			ML_App_Base_Core_Database::create_tables();
 		}
 	}

@@ -26,7 +26,7 @@ class ML_App_Base_Core_Database {
 	 *
 	 * @var string
 	 */
-	const SCHEMA_VERSION = '0.1.34';
+	const SCHEMA_VERSION = '0.1.35';
 
 	/**
 	 * WordPress option key that stores the installed schema version.
@@ -67,6 +67,8 @@ class ML_App_Base_Core_Database {
 			status VARCHAR(30) NOT NULL DEFAULT 'active',
 			accepts_terms_at DATETIME DEFAULT NULL,
 			accepts_privacy_at DATETIME DEFAULT NULL,
+			email_verified_at DATETIME DEFAULT NULL,
+			reset_hold_until DATETIME DEFAULT NULL,
 			created_at DATETIME NOT NULL,
 			updated_at DATETIME NOT NULL,
 			deleted_at DATETIME DEFAULT NULL,
@@ -262,6 +264,13 @@ class ML_App_Base_Core_Database {
 		dbDelta( $sql_logs );
 		dbDelta( $sql_notifications );
 		dbDelta( $sql_user_notifications );
+
+		// Só marca o banco como atualizado se as colunas novas existem; senão tenta de novo.
+		$columns = (array) $wpdb->get_col( "SHOW COLUMNS FROM `{$table_users}`", 0 );
+		if ( ! in_array( 'email_verified_at', $columns, true ) || ! in_array( 'reset_hold_until', $columns, true ) ) {
+			error_log( 'ML App Base Core: não foi possível atualizar a tabela de usuários.' );
+			return;
+		}
 
 		// Store schema version for future upgrade checks.
 		update_option( self::SCHEMA_VERSION_OPTION, self::SCHEMA_VERSION );

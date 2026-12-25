@@ -3,14 +3,14 @@
  * Plugin Name: ML App Base Core
  * Plugin URI:  https://mlopesdesign.com.br
  * Description: Base WordPress backend for reusable native mobile apps: auth, users, devices, FCM push, internal notifications, menu/cardapio, home, news, events, photo albums, settings, logs and debugging.
- * Version:     1.1.1
+ * Version:     1.2.0
  * Author:      ML Lopes Design
  * Author URI:  https://mlopesdesign.com.br
  * Text Domain: ml-app-base-core
  * Update URI:  https://github.com/mlopesdesign/ml-app-base-core-releases
  * Domain Path: /languages
  * Requires at least: 6.0
- * Requires PHP: 7.4
+ * Requires PHP: 8.1
  * License: GPL2+
  */
 
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'ML_APP_BASE_CORE_VERSION',  '1.1.1' );
+define( 'ML_APP_BASE_CORE_VERSION',  '1.2.0' );
 define( 'ML_APP_BASE_CORE_FILE',     __FILE__ );
 define( 'ML_APP_BASE_CORE_PATH',     plugin_dir_path( __FILE__ ) );
 define( 'ML_APP_BASE_CORE_URL',      plugin_dir_url( __FILE__ ) );
@@ -43,11 +43,13 @@ $ml_app_base_core_includes = array(
     'includes/class-ml-app-base-core-notifications-repository.php',
     'includes/class-ml-app-base-core-push-service.php',
     'includes/class-ml-app-base-core-menu.php',
+    'includes/class-ml-app-base-core-rate-limit.php',
+    'includes/class-ml-app-base-core-codes.php',
     'includes/class-ml-app-base-core-auth.php',
     'includes/class-ml-app-base-core-rest-api.php',
     'includes/class-ml-app-base-core-admin.php',
     'includes/class-ml-app-base-core.php',
-    'includes/Core/Updater.php',
+    'includes/ml-comum/carregar.php',
     'includes/content/class-ml-app-base-content-cache.php',
     'includes/content/class-ml-app-base-content-response.php',
     'includes/content/class-ml-app-base-content-settings.php',
@@ -74,16 +76,15 @@ function ml_app_base_core() {
 
 ml_app_base_core();
 
-
-
-if ( class_exists( 'ML_App_Base_Core_Updater' ) ) {
-    $ml_app_base_updater = new ML_App_Base_Core_Updater(
-        ML_APP_BASE_CORE_BASENAME,
-        'ml-app-base-core',
-        'mlopesdesign/ml-app-base-core-releases',
-        ML_APP_BASE_CORE_VERSION
+// Atualizações pelo GitHub (peça comum dos plugins ML).
+if ( is_admin() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+    new ML_Comum_Atualizador(
+        __FILE__,
+        array(
+            'testado'   => '7.2',
+            'descricao' => 'Backend WordPress para apps nativos: contas, aparelhos, push, cardápio e conteúdo.',
+        )
     );
-    $ml_app_base_updater->hooks();
 }
 
 if ( class_exists( 'ML_App_Base_Content' ) ) {

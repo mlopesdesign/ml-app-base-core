@@ -31,6 +31,9 @@ class ML_App_Base_Core_Token_Service {
 	 */
 	const TOKEN_LIFETIME = 2592000;
 
+	/** Teto de uma sessão renovada pelo uso: 1 ano desde o login. */
+	const MAX_SESSION_AGE = 31536000;
+
 	/**
 	 * Generate a new cryptographically secure opaque token.
 	 *
@@ -108,6 +111,7 @@ class ML_App_Base_Core_Token_Service {
 		$token_hash = self::hash_token( $plain_token );
 		$table      = ML_App_Base_Core_Database::table( 'ml_app_base_sessions' );
 		$now        = current_time( 'mysql' );
+		$now_utc    = gmdate( 'Y-m-d H:i:s' ); // expires_at é gravado em UTC.
 
 		$session = $wpdb->get_row(
 			$wpdb->prepare(
@@ -117,7 +121,7 @@ class ML_App_Base_Core_Token_Service {
 				  AND expires_at > %s
 				LIMIT 1",
 				$token_hash,
-				$now
+				$now_utc
 			)
 		);
 
@@ -125,14 +129,19 @@ class ML_App_Base_Core_Token_Service {
 			return false;
 		}
 
-		// Update last_used_at.
-		$wpdb->update(
-			$table,
-			array( 'last_used_at' => $now ),
-			array( 'id' => $session->id ),
-			array( '%s' ),
-			array( '%d' )
-		);
+		$changes = array( 'last_used_at' => $now );
+
+		// Quem usa o app não é deslogado: com menos da metade do prazo, renova.
+		$expires = strtotime( $session->expires_at . ' UTC' );
+		if ( $expires - time() < self::TOKEN_LIFETIME / 2 ) {
+			$limit = strtotime( get_gmt_from_date( $session->created_at ) . ' UTC' ) + self::MAX_SESSION_AGE;
+			$new   = min( time() + self::TOKEN_LIFETIME, $limit );
+			if ( $new > $expires ) {
+				$changes['expires_at'] = gmdate( 'Y-m-d H:i:s', $new );
+			}
+		}
+
+		$wpdb->update( $table, $changes, array( 'id' => $session->id ) );
 
 		return $session;
 	}

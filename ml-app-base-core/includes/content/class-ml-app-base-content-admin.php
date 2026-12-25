@@ -106,8 +106,9 @@ class ML_App_Base_Content_Admin {
                         <img src="<?php echo esc_url( $logo_url ); ?>" alt="ML Lopes Design" />
                     </div>
                     <div class="mlpb-hero-copy">
-                        <span class="mlpb-hero-eyebrow">ML Lopes Design · App App Base</span>
+                        <span class="mlpb-hero-eyebrow">Conteúdo do aplicativo</span>
                         <h1>ML App Base Content</h1>
+                        <span class="mlab-wordmark" translate="no">ML Lopes Design</span>
                         <p class="mlpb-intro">Painel de conteúdo público do aplicativo. Controle a Home, Notícias, Próximos Eventos, Banners, Sobre e endpoints sem mexer no app.</p>
                     </div>
                 </div>

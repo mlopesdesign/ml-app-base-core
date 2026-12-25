@@ -91,7 +91,7 @@ class ML_App_Base_Core_Response {
 	 * @return WP_REST_Response
 	 */
 	public static function unauthorized() {
-		return self::error( 'unauthorized', __( 'Authentication required.', 'ml-app-base-core' ), 401 );
+		return self::error( 'unauthorized', __( 'Entre na sua conta para continuar.', 'ml-app-base-core' ), 401 );
 	}
 
 	/**
@@ -100,7 +100,7 @@ class ML_App_Base_Core_Response {
 	 * @return WP_REST_Response
 	 */
 	public static function forbidden() {
-		return self::error( 'forbidden', __( 'You do not have permission to perform this action.', 'ml-app-base-core' ), 403 );
+		return self::error( 'forbidden', __( 'Você não tem permissão para isso.', 'ml-app-base-core' ), 403 );
 	}
 
 	/**
@@ -111,7 +111,7 @@ class ML_App_Base_Core_Response {
 	 */
 	public static function not_found( $message = '' ) {
 		if ( empty( $message ) ) {
-			$message = __( 'Resource not found.', 'ml-app-base-core' );
+			$message = __( 'Não encontrado.', 'ml-app-base-core' );
 		}
 		return self::error( 'not_found', $message, 404 );
 	}
@@ -124,7 +124,7 @@ class ML_App_Base_Core_Response {
 	 */
 	public static function server_error( $message = '' ) {
 		if ( empty( $message ) ) {
-			$message = __( 'An unexpected error occurred.', 'ml-app-base-core' );
+			$message = __( 'Algo deu errado. Tente de novo.', 'ml-app-base-core' );
 		}
 		return self::error( 'server_error', $message, 500 );
 	}

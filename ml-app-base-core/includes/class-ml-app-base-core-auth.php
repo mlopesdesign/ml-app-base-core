@@ -64,35 +64,31 @@ class ML_App_Base_Core_Auth {
 	 * @return WP_REST_Response
 	 */
 	public static function register( WP_REST_Request $request ) {
-		$params = $request->get_json_params();
+		$params = self::params( $request );
 
 		// --- Required field validation ---
 		$name  = isset( $params['name'] ) ? sanitize_text_field( $params['name'] ) : '';
-		$email = isset( $params['email'] ) ? sanitize_email( $params['email'] ) : '';
+		$email = sanitize_email( self::text( $params, 'email' ) );
 
 		if ( empty( $name ) ) {
-			return ML_App_Base_Core_Response::error( 'name_required', __( 'Name is required.', 'ml-app-base-core' ), 400 );
+			return ML_App_Base_Core_Response::error( 'name_required', __( 'Informe seu nome.', 'ml-app-base-core' ), 400 );
 		}
 
 		if ( empty( $email ) || ! is_email( $email ) ) {
-			return ML_App_Base_Core_Response::error( 'invalid_email', __( 'A valid email address is required.', 'ml-app-base-core' ), 400 );
+			return ML_App_Base_Core_Response::error( 'invalid_email', __( 'Informe um e-mail válido.', 'ml-app-base-core' ), 400 );
 		}
 
-		if ( ML_App_Base_Core_Users_Repository::is_email_blocked( $email ) ) {
-			return ML_App_Base_Core_Response::error( 'email_blocked', __( 'This email address is blocked from using the app.', 'ml-app-base-core' ), 403 );
-		}
-
-		$password = isset( $params['password'] ) ? $params['password'] : '';
+		$password = self::text( $params, 'password' );
 		if ( strlen( $password ) < 8 ) {
-			return ML_App_Base_Core_Response::error( 'password_too_short', __( 'Password must be at least 8 characters.', 'ml-app-base-core' ), 400 );
+			return ML_App_Base_Core_Response::error( 'password_too_short', __( 'A senha precisa ter pelo menos 8 caracteres.', 'ml-app-base-core' ), 400 );
 		}
 
 		// LGPD: terms and privacy must both be accepted.
 		if ( empty( $params['accepts_terms'] ) ) {
-			return ML_App_Base_Core_Response::error( 'terms_required', __( 'You must accept the terms of use to register.', 'ml-app-base-core' ), 400 );
+			return ML_App_Base_Core_Response::error( 'terms_required', __( 'Aceite os termos de uso para se cadastrar.', 'ml-app-base-core' ), 400 );
 		}
 		if ( empty( $params['accepts_privacy'] ) ) {
-			return ML_App_Base_Core_Response::error( 'lgpd_consent_required', __( 'You must accept the privacy policy to register.', 'ml-app-base-core' ), 400 );
+			return ML_App_Base_Core_Response::error( 'lgpd_consent_required', __( 'Aceite a política de privacidade para se cadastrar.', 'ml-app-base-core' ), 400 );
 		}
 
 		// Birthday validation.
@@ -101,15 +97,31 @@ class ML_App_Base_Core_Auth {
 		$birth_year  = isset( $params['birth_year'] ) ? (int) $params['birth_year'] : null;
 
 		if ( null !== $birth_day && ( $birth_day < 1 || $birth_day > 31 ) ) {
-			return ML_App_Base_Core_Response::error( 'invalid_birth_day', __( 'Birth day must be between 1 and 31.', 'ml-app-base-core' ), 400 );
+			return ML_App_Base_Core_Response::error( 'invalid_birth_day', __( 'O dia do aniversário vai de 1 a 31.', 'ml-app-base-core' ), 400 );
 		}
 		if ( null !== $birth_month && ( $birth_month < 1 || $birth_month > 12 ) ) {
-			return ML_App_Base_Core_Response::error( 'invalid_birth_month', __( 'Birth month must be between 1 and 12.', 'ml-app-base-core' ), 400 );
+			return ML_App_Base_Core_Response::error( 'invalid_birth_month', __( 'O mês do aniversário vai de 1 a 12.', 'ml-app-base-core' ), 400 );
+		}
+
+		// Limite por IP: 10 contas criadas e 15 recusas por hora.
+		$ip = ML_App_Base_Core_Rate_Limit::ip();
+		if ( ML_App_Base_Core_Rate_Limit::exceeded( 'register_ok', $ip, 10 ) || ML_App_Base_Core_Rate_Limit::exceeded( 'register_refused', $ip, 15 ) ) {
+			return ML_App_Base_Core_Rate_Limit::response();
+		}
+
+		if ( ML_App_Base_Core_Users_Repository::is_email_blocked( $email ) ) {
+			ML_App_Base_Core_Rate_Limit::attempt( 'register_refused', $ip, 15, HOUR_IN_SECONDS );
+			return ML_App_Base_Core_Response::error( 'email_blocked', __( 'Este e-mail está bloqueado neste app.', 'ml-app-base-core' ), 403 );
 		}
 
 		// Duplicate email check.
 		if ( ML_App_Base_Core_Users_Repository::email_exists( $email ) ) {
-			return ML_App_Base_Core_Response::error( 'email_already_exists', __( 'This email address is already registered.', 'ml-app-base-core' ), 409 );
+			ML_App_Base_Core_Rate_Limit::attempt( 'register_refused', $ip, 15, HOUR_IN_SECONDS );
+			return ML_App_Base_Core_Response::error( 'email_already_exists', __( 'Este e-mail já está cadastrado.', 'ml-app-base-core' ), 409 );
+		}
+
+		if ( ! ML_App_Base_Core_Rate_Limit::attempt( 'register_ok', $ip, 10, HOUR_IN_SECONDS ) ) {
+			return ML_App_Base_Core_Rate_Limit::response();
 		}
 
 		// Hash password — never store plain text.
@@ -128,7 +140,7 @@ class ML_App_Base_Core_Auth {
 		) );
 
 		if ( ! $user_id ) {
-			return ML_App_Base_Core_Response::server_error( __( 'Could not create user account. Please try again.', 'ml-app-base-core' ) );
+			return ML_App_Base_Core_Response::server_error( __( 'Não foi possível criar a conta. Tente de novo.', 'ml-app-base-core' ) );
 		}
 
 		// Create initial notification consents.
@@ -141,7 +153,7 @@ class ML_App_Base_Core_Auth {
 		// Create session and return plain token (only time the token is returned).
 		$plain_token = ML_App_Base_Core_Token_Service::create_session( $user_id );
 		if ( ! $plain_token ) {
-			return ML_App_Base_Core_Response::server_error( __( 'Account created but session could not be started. Please log in.', 'ml-app-base-core' ) );
+			return ML_App_Base_Core_Response::server_error( __( 'Conta criada. Entre com seu e-mail e senha.', 'ml-app-base-core' ) );
 		}
 
 		$user = ML_App_Base_Core_Users_Repository::find_by_id( $user_id );
@@ -166,37 +178,51 @@ class ML_App_Base_Core_Auth {
 	 * @return WP_REST_Response
 	 */
 	public static function login( WP_REST_Request $request ) {
-		$params = $request->get_json_params();
+		$params = self::params( $request );
 
-		$email    = isset( $params['email'] ) ? sanitize_email( $params['email'] ) : '';
-		$password = isset( $params['password'] ) ? $params['password'] : '';
+		$email    = sanitize_email( self::text( $params, 'email' ) );
+		$password = self::text( $params, 'password' );
+		$invalid  = ML_App_Base_Core_Response::error( 'invalid_credentials', __( 'E-mail ou senha incorretos.', 'ml-app-base-core' ), 401 );
 
-		if ( empty( $email ) || empty( $password ) ) {
-			return ML_App_Base_Core_Response::error( 'invalid_credentials', __( 'Email or password is incorrect.', 'ml-app-base-core' ), 401 );
+		if ( empty( $email ) || '' === $password ) {
+			return $invalid;
 		}
+
+		// Limite: 5 erros por e-mail e IP, 20 por e-mail e 30 por IP, em 15 minutos.
+		$ip      = ML_App_Base_Core_Rate_Limit::ip();
+		$mail    = ML_App_Base_Core_Users_Repository::normalize_email( $email );
+		$buckets = array(
+			array( 'login_email_ip', $mail . '|' . $ip, 5 ),
+			array( 'login_email', $mail, 20 ),
+			array( 'login_ip', $ip, 30 ),
+		);
+		foreach ( $buckets as $bucket ) {
+			if ( ! ML_App_Base_Core_Rate_Limit::attempt( $bucket[0], $bucket[1], $bucket[2], 15 * MINUTE_IN_SECONDS ) ) {
+				return ML_App_Base_Core_Rate_Limit::response();
+			}
+		}
+
+		// A senha é conferida antes: bloqueio só é revelado a quem sabe a senha.
+		$hash = ML_App_Base_Core_Users_Repository::get_any_password_hash_by_email( $email );
+		if ( ! $hash || ! wp_check_password( $password, $hash ) ) {
+			return $invalid;
+		}
+		ML_App_Base_Core_Rate_Limit::refund( 'login_ip', $ip );
+		ML_App_Base_Core_Rate_Limit::clear( 'login_email_ip', $mail . '|' . $ip );
+		ML_App_Base_Core_Rate_Limit::clear( 'login_email', $mail );
 
 		if ( ML_App_Base_Core_Users_Repository::is_email_blocked( $email ) ) {
-			return ML_App_Base_Core_Response::error( 'email_blocked', __( 'This email address is blocked from using the app.', 'ml-app-base-core' ), 403 );
-		}
-
-		$existing_user = ML_App_Base_Core_Users_Repository::find_by_email( $email );
-		if ( $existing_user && 'blocked' === $existing_user->status ) {
-			return ML_App_Base_Core_Response::error( 'account_blocked', __( 'This account is blocked.', 'ml-app-base-core' ), 403 );
-		}
-
-		// Fetch password hash by email — intentionally minimal data exposure.
-		$hash = ML_App_Base_Core_Users_Repository::get_password_hash_by_email( $email );
-
-		// Use constant-time comparison via wp_check_password.
-		if ( ! $hash || ! wp_check_password( $password, $hash ) ) {
-			return ML_App_Base_Core_Response::error( 'invalid_credentials', __( 'Email or password is incorrect.', 'ml-app-base-core' ), 401 );
+			return ML_App_Base_Core_Response::error( 'email_blocked', __( 'Este e-mail está bloqueado neste app.', 'ml-app-base-core' ), 403 );
 		}
 
 		$user_id = ML_App_Base_Core_Users_Repository::get_id_by_email( $email );
 		$user    = ML_App_Base_Core_Users_Repository::find_by_id( $user_id );
 
+		if ( $user && 'blocked' === $user->status ) {
+			return ML_App_Base_Core_Response::error( 'account_blocked', __( 'Esta conta está bloqueada.', 'ml-app-base-core' ), 403 );
+		}
 		if ( ! $user || 'active' !== $user->status ) {
-			return ML_App_Base_Core_Response::error( 'account_inactive', __( 'This account is no longer active.', 'ml-app-base-core' ), 403 );
+			return ML_App_Base_Core_Response::error( 'account_inactive', __( 'Esta conta não está mais ativa.', 'ml-app-base-core' ), 403 );
 		}
 
 		// Issue new session token.
@@ -229,7 +255,7 @@ class ML_App_Base_Core_Auth {
 
 		ML_App_Base_Core_Token_Service::revoke_session( $user->_session_id );
 
-		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Logged out successfully.', 'ml-app-base-core' ) ) );
+		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Você saiu da conta.', 'ml-app-base-core' ) ) );
 	}
 
 	/**
@@ -270,13 +296,17 @@ class ML_App_Base_Core_Auth {
 		}
 
 		if ( array_key_exists( 'email', $params ) ) {
-			$email = sanitize_email( $params['email'] );
+			$email = sanitize_email( self::text( $params, 'email' ) );
 			if ( empty( $email ) || ! is_email( $email ) ) {
-				return ML_App_Base_Core_Response::error( 'invalid_email', __( 'A valid email address is required.', 'ml-app-base-core' ), 400 );
+				return ML_App_Base_Core_Response::error( 'invalid_email', __( 'Informe um e-mail válido.', 'ml-app-base-core' ), 400 );
 			}
 
 			if ( ML_App_Base_Core_Users_Repository::email_exists_for_other_user( $email, $user->id ) ) {
-				return ML_App_Base_Core_Response::error( 'email_already_exists', __( 'This email address is already registered.', 'ml-app-base-core' ), 409 );
+				return ML_App_Base_Core_Response::error( 'email_already_exists', __( 'Este e-mail já está cadastrado.', 'ml-app-base-core' ), 409 );
+			}
+
+			if ( ML_App_Base_Core_Users_Repository::is_email_blocked( $email ) ) {
+				return ML_App_Base_Core_Response::error( 'email_blocked', __( 'Este e-mail está bloqueado neste app.', 'ml-app-base-core' ), 403 );
 			}
 
 			$params['email'] = $email;
@@ -286,13 +316,13 @@ class ML_App_Base_Core_Auth {
 		if ( isset( $params['birth_day'] ) && null !== $params['birth_day'] ) {
 			$bd = (int) $params['birth_day'];
 			if ( $bd < 1 || $bd > 31 ) {
-				return ML_App_Base_Core_Response::error( 'invalid_birth_day', __( 'Birth day must be between 1 and 31.', 'ml-app-base-core' ), 400 );
+				return ML_App_Base_Core_Response::error( 'invalid_birth_day', __( 'O dia do aniversário vai de 1 a 31.', 'ml-app-base-core' ), 400 );
 			}
 		}
 		if ( isset( $params['birth_month'] ) && null !== $params['birth_month'] ) {
 			$bm = (int) $params['birth_month'];
 			if ( $bm < 1 || $bm > 12 ) {
-				return ML_App_Base_Core_Response::error( 'invalid_birth_month', __( 'Birth month must be between 1 and 12.', 'ml-app-base-core' ), 400 );
+				return ML_App_Base_Core_Response::error( 'invalid_birth_month', __( 'O mês do aniversário vai de 1 a 12.', 'ml-app-base-core' ), 400 );
 			}
 		}
 
@@ -300,6 +330,26 @@ class ML_App_Base_Core_Auth {
 
 		if ( ! $updated ) {
 			return ML_App_Base_Core_Response::server_error();
+		}
+
+		if ( isset( $params['email'] ) && 0 !== strcasecmp( $params['email'], $user->email ) ) {
+			ML_App_Base_Core_Users_Repository::set_email_verified( $user->id, false );
+
+			// Token roubado não pode virar dono da conta: sem a senha atual, a recuperação
+			// por código fica parada por 7 dias, e o e-mail antigo é avisado.
+			$current = self::text( $params, 'current_password' );
+			$hash    = ML_App_Base_Core_Users_Repository::get_any_password_hash_by_email( $params['email'] );
+			$proved  = '' !== $current && $hash
+				&& ML_App_Base_Core_Rate_Limit::attempt( 'current_password', $user->id, 5, 15 * MINUTE_IN_SECONDS )
+				&& wp_check_password( $current, $hash );
+			if ( ! $proved ) {
+				ML_App_Base_Core_Users_Repository::hold_reset( $user->id, 7 * DAY_IN_SECONDS );
+			}
+			wp_mail(
+				$user->email,
+				sprintf( /* translators: %s: site name */ __( '[%s] O e-mail da sua conta foi trocado', 'ml-app-base-core' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ),
+				__( "O e-mail da sua conta no aplicativo foi trocado.\n\nSe não foi você, fale com o suporte.", 'ml-app-base-core' )
+			);
 		}
 
 		$refreshed = ML_App_Base_Core_Users_Repository::find_by_id( $user->id );
@@ -325,7 +375,7 @@ class ML_App_Base_Core_Auth {
 		if ( 'DELETE' !== $confirmation ) {
 			return ML_App_Base_Core_Response::error(
 				'confirmation_required',
-				__( 'Send { "confirmation": "DELETE" } to confirm account deletion.', 'ml-app-base-core' ),
+				__( 'Envie { "confirmation": "DELETE" } para confirmar a exclusão da conta.', 'ml-app-base-core' ),
 				400
 			);
 		}
@@ -345,6 +395,136 @@ class ML_App_Base_Core_Auth {
 		// Soft-delete user.
 		ML_App_Base_Core_Users_Repository::soft_delete( $user->id );
 
-		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Account deleted successfully.', 'ml-app-base-core' ) ) );
+		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Conta excluída.', 'ml-app-base-core' ) ) );
+	}
+
+	/**
+	 * POST /auth/password/forgot — envia o código. A resposta é a mesma com ou sem conta.
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response
+	 */
+	public static function forgot_password( WP_REST_Request $request ) {
+		$params = self::params( $request );
+		$email  = sanitize_email( self::text( $params, 'email' ) );
+		if ( empty( $email ) || ! is_email( $email ) ) {
+			return ML_App_Base_Core_Response::error( 'invalid_email', __( 'Informe um e-mail válido.', 'ml-app-base-core' ), 400 );
+		}
+
+		$ip   = ML_App_Base_Core_Rate_Limit::ip();
+		$mail = ML_App_Base_Core_Users_Repository::normalize_email( $email );
+		if ( ! ML_App_Base_Core_Rate_Limit::attempt( 'forgot_ip', $ip, 10, HOUR_IN_SECONDS )
+			|| ! ML_App_Base_Core_Rate_Limit::attempt( 'forgot_email_ip', $mail . '|' . $ip, 3, HOUR_IN_SECONDS )
+			|| ! ML_App_Base_Core_Rate_Limit::attempt( 'forgot_email', $mail, 6, HOUR_IN_SECONDS ) ) {
+			return ML_App_Base_Core_Rate_Limit::response();
+		}
+
+		$user = ML_App_Base_Core_Users_Repository::find_by_email( $email );
+		if ( self::can_reset( $user, $email ) ) {
+			ML_App_Base_Core_Codes::send( 'reset', $user->email, true );
+		}
+
+		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Se este e-mail tiver uma conta, enviamos um código para ele.', 'ml-app-base-core' ) ) );
+	}
+
+	/**
+	 * POST /auth/password/reset — troca a senha com o código e encerra as sessões.
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response
+	 */
+	public static function reset_password( WP_REST_Request $request ) {
+		$params   = self::params( $request );
+		$email    = sanitize_email( self::text( $params, 'email' ) );
+		$code     = trim( self::text( $params, 'code' ) );
+		$password = self::text( $params, 'password' );
+
+		if ( strlen( $password ) < 8 ) {
+			return ML_App_Base_Core_Response::error( 'password_too_short', __( 'A senha precisa ter pelo menos 8 caracteres.', 'ml-app-base-core' ), 400 );
+		}
+
+		$ip = ML_App_Base_Core_Rate_Limit::ip();
+		if ( ! ML_App_Base_Core_Rate_Limit::attempt( 'reset_ip', $ip, 20, 15 * MINUTE_IN_SECONDS ) ) {
+			return ML_App_Base_Core_Rate_Limit::response();
+		}
+
+		$user = $email ? ML_App_Base_Core_Users_Repository::find_by_email( $email ) : null;
+		if ( ! self::can_reset( $user, $email ) || ! ML_App_Base_Core_Codes::check( 'reset', $user->email, $code ) ) {
+			return ML_App_Base_Core_Response::error( 'invalid_code', __( 'Código inválido ou vencido. Peça um novo.', 'ml-app-base-core' ), 400 );
+		}
+
+		if ( ! ML_App_Base_Core_Users_Repository::set_password_hash( $user->id, wp_hash_password( $password ) ) ) {
+			return ML_App_Base_Core_Response::server_error();
+		}
+		ML_App_Base_Core_Token_Service::revoke_all_user_sessions( $user->id );
+		ML_App_Base_Core_Users_Repository::set_email_verified( $user->id, true );
+		$mail = ML_App_Base_Core_Users_Repository::normalize_email( $email );
+		ML_App_Base_Core_Rate_Limit::clear( 'login_email', $mail );
+		ML_App_Base_Core_Rate_Limit::clear( 'login_email_ip', $mail . '|' . $ip );
+
+		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Senha trocada. Entre com a senha nova.', 'ml-app-base-core' ) ) );
+	}
+
+	/**
+	 * POST /auth/email/send-code — confirmação de e-mail (opcional, não impede o uso do app).
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response
+	 */
+	public static function send_email_code( WP_REST_Request $request ) {
+		$user = self::authenticate( $request );
+		if ( $user instanceof WP_REST_Response ) {
+			return $user;
+		}
+
+		if ( ! ML_App_Base_Core_Rate_Limit::attempt( 'verify_send', $user->id, 3, HOUR_IN_SECONDS ) ) {
+			return ML_App_Base_Core_Rate_Limit::response();
+		}
+
+		if ( ! ML_App_Base_Core_Codes::send( 'verify', $user->email ) ) {
+			return ML_App_Base_Core_Response::server_error( __( 'Não foi possível enviar o e-mail agora. Tente mais tarde.', 'ml-app-base-core' ) );
+		}
+
+		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Enviamos um código para o seu e-mail.', 'ml-app-base-core' ) ) );
+	}
+
+	/**
+	 * POST /auth/email/verify — confere o código.
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return WP_REST_Response
+	 */
+	public static function verify_email( WP_REST_Request $request ) {
+		$user = self::authenticate( $request );
+		if ( $user instanceof WP_REST_Response ) {
+			return $user;
+		}
+
+		$params = self::params( $request );
+		if ( ! ML_App_Base_Core_Codes::check( 'verify', $user->email, trim( self::text( $params, 'code' ) ) ) ) {
+			return ML_App_Base_Core_Response::error( 'invalid_code', __( 'Código inválido ou vencido. Peça um novo.', 'ml-app-base-core' ), 400 );
+		}
+		ML_App_Base_Core_Users_Repository::set_email_verified( $user->id, true );
+
+		return ML_App_Base_Core_Response::success( array( 'message' => __( 'E-mail confirmado.', 'ml-app-base-core' ) ) );
+	}
+
+	/** Pode recuperar a senha: conta ativa, sem bloqueio e sem troca de e-mail recente. */
+	private static function can_reset( $user, $email ) {
+		return $user && 'active' === $user->status
+			&& ! ML_App_Base_Core_Users_Repository::is_email_blocked( $email )
+			&& property_exists( $user, 'reset_hold_until' ) // Banco ainda não atualizado: não libera.
+			&& ( empty( $user->reset_hold_until ) || strtotime( $user->reset_hold_until . ' UTC' ) <= time() );
+	}
+
+	/** Corpo JSON sempre como lista. */
+	private static function params( WP_REST_Request $request ) {
+		$params = $request->get_json_params();
+		return is_array( $params ) ? $params : array();
+	}
+
+	/** Campo de texto cru (senha, código): lista ou objeto viram vazio. */
+	private static function text( array $params, $key ) {
+		return isset( $params[ $key ] ) && is_scalar( $params[ $key ] ) ? (string) $params[ $key ] : '';
 	}
 }

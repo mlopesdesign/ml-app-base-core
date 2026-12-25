@@ -30,11 +30,11 @@ class ML_App_Base_Core_Activator {
 		self::load_plugin_admin_functions();
 
 		// Verify minimum PHP version.
-		if ( version_compare( PHP_VERSION, '7.4', '<' ) ) {
+		if ( version_compare( PHP_VERSION, '8.1', '<' ) ) {
 			self::deactivate_current_plugin_safely();
 			wp_die(
 				esc_html__(
-					'ML App Base Core requires PHP 7.4 or higher. Please upgrade PHP before activating this plugin.',
+					'O ML App Base Core precisa do PHP 8.1 ou mais novo. Atualize o PHP antes de ativar o plugin.',
 					'ml-app-base-core'
 				)
 			);
@@ -46,7 +46,7 @@ class ML_App_Base_Core_Activator {
 			self::deactivate_current_plugin_safely();
 			wp_die(
 				esc_html__(
-					'ML App Base Core requires WordPress 6.0 or higher.',
+					'O ML App Base Core precisa do WordPress 6.0 ou mais novo.',
 					'ml-app-base-core'
 				)
 			);

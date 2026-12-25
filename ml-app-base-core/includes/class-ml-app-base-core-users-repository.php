@@ -28,17 +28,16 @@ class ML_App_Base_Core_Users_Repository {
 		global $wpdb;
 		$table = ML_App_Base_Core_Database::table( 'ml_app_base_users' );
 
-		return $wpdb->get_row(
+		return self::without_hash( $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT id, public_id, name, email, phone, birth_day, birth_month, birth_year,
-				        status, accepts_terms_at, accepts_privacy_at, created_at, updated_at
+				"SELECT *
 				FROM `{$table}`
 				WHERE email = %s
 				  AND deleted_at IS NULL
 				LIMIT 1",
 				sanitize_email( $email )
 			)
-		);
+		) );
 	}
 
 	/**
@@ -51,17 +50,16 @@ class ML_App_Base_Core_Users_Repository {
 		global $wpdb;
 		$table = ML_App_Base_Core_Database::table( 'ml_app_base_users' );
 
-		return $wpdb->get_row(
+		return self::without_hash( $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT id, public_id, name, email, phone, birth_day, birth_month, birth_year,
-				        status, accepts_terms_at, accepts_privacy_at, created_at, updated_at
+				"SELECT *
 				FROM `{$table}`
 				WHERE id = %d
 				  AND deleted_at IS NULL
 				LIMIT 1",
 				(int) $user_id
 			)
-		);
+		) );
 	}
 
 	/**
@@ -84,6 +82,83 @@ class ML_App_Base_Core_Users_Repository {
 				LIMIT 1",
 				sanitize_email( $email )
 			)
+		);
+	}
+
+	/**
+	 * Hash da senha de qualquer conta não apagada (o login só revela bloqueio a quem sabe a senha).
+	 *
+	 * @param string $email Email address.
+	 * @return string|null
+	 */
+	public static function get_any_password_hash_by_email( $email ) {
+		global $wpdb;
+		$table = ML_App_Base_Core_Database::table( 'ml_app_base_users' );
+
+		return $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT password_hash FROM `{$table}` WHERE email = %s AND deleted_at IS NULL LIMIT 1",
+				sanitize_email( $email )
+			)
+		);
+	}
+
+	/**
+	 * Grava a nova senha (já em hash).
+	 *
+	 * @param int    $user_id App user ID.
+	 * @param string $hash    wp_hash_password().
+	 * @return bool
+	 */
+	public static function set_password_hash( $user_id, $hash ) {
+		global $wpdb;
+		$result = $wpdb->update(
+			ML_App_Base_Core_Database::table( 'ml_app_base_users' ),
+			array( 'password_hash' => $hash, 'updated_at' => current_time( 'mysql' ) ),
+			array( 'id' => (int) $user_id ),
+			array( '%s', '%s' ),
+			array( '%d' )
+		);
+		return false !== $result;
+	}
+
+	/**
+	 * Marca ou desmarca o e-mail como confirmado.
+	 *
+	 * @param int  $user_id  App user ID.
+	 * @param bool $verified Confirmado.
+	 * @return void
+	 */
+	public static function set_email_verified( $user_id, $verified ) {
+		global $wpdb;
+		$wpdb->update(
+			ML_App_Base_Core_Database::table( 'ml_app_base_users' ),
+			array( 'email_verified_at' => $verified ? current_time( 'mysql' ) : null ),
+			array( 'id' => (int) $user_id )
+		);
+	}
+
+	/** A linha do usuário nunca sai com o hash da senha. */
+	private static function without_hash( $row ) {
+		if ( $row ) {
+			unset( $row->password_hash );
+		}
+		return $row;
+	}
+
+	/**
+	 * Para a recuperação de senha por um tempo (e-mail trocado sem a senha atual).
+	 *
+	 * @param int $user_id App user ID.
+	 * @param int $seconds Duração.
+	 * @return void
+	 */
+	public static function hold_reset( $user_id, $seconds ) {
+		global $wpdb;
+		$wpdb->update(
+			ML_App_Base_Core_Database::table( 'ml_app_base_users' ),
+			array( 'reset_hold_until' => gmdate( 'Y-m-d H:i:s', time() + $seconds ) ),
+			array( 'id' => (int) $user_id )
 		);
 	}
 
@@ -441,6 +516,7 @@ class ML_App_Base_Core_Users_Repository {
 			'birth_month' => null !== $user->birth_month ? (int) $user->birth_month : null,
 			'birth_year'  => null !== $user->birth_year ? (int) $user->birth_year : null,
 			'created_at'  => $user->created_at,
+			'email_verified' => ! empty( $user->email_verified_at ),
 		);
 	}
 }

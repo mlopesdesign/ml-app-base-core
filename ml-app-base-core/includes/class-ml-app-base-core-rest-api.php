@@ -22,8 +22,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   Public:       GET  /config
  *                 POST /auth/register
  *                 POST /auth/login
+ *                 POST /auth/password/forgot
+ *                 POST /auth/password/reset
  *
  *   Authenticated: POST   /auth/logout
+ *                  POST   /auth/email/send-code
+ *                  POST   /auth/email/verify
  *                  GET    /me
  *                  PATCH  /me
  *                  DELETE /me
@@ -83,6 +87,24 @@ class ML_App_Base_Core_REST_API {
 				'permission_callback' => '__return_true',
 			)
 		);
+
+		// --- Senha e e-mail por código (1.2.0) ---
+		foreach ( array(
+			'/auth/password/forgot' => 'forgot_password',
+			'/auth/password/reset'  => 'reset_password',
+			'/auth/email/send-code' => 'send_email_code',
+			'/auth/email/verify'    => 'verify_email',
+		) as $route => $method ) {
+			register_rest_route(
+				self::NAMESPACE,
+				$route,
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( 'ML_App_Base_Core_Auth', $method ),
+					'permission_callback' => '__return_true',
+				)
+			);
+		}
 
 		// --- Auth: logout (authenticated) ---
 		register_rest_route(
@@ -402,7 +424,7 @@ class ML_App_Base_Core_REST_API {
 		$platform = isset( $params['platform'] ) ? sanitize_text_field( strtolower( $params['platform'] ) ) : 'unknown';
 
 		if ( empty( $device_uuid ) ) {
-			return ML_App_Base_Core_Response::error( 'device_uuid_required', __( 'device_uuid or device_id is required.', 'ml-app-base-core' ), 400 );
+			return ML_App_Base_Core_Response::error( 'device_uuid_required', __( 'Informe device_uuid ou device_id.', 'ml-app-base-core' ), 400 );
 		}
 
 		if ( ! in_array( $platform, array( 'android', 'ios', 'web', 'unknown' ), true ) ) {
@@ -430,7 +452,7 @@ class ML_App_Base_Core_REST_API {
 			return ML_App_Base_Core_Response::server_error();
 		}
 
-		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Device registered successfully.', 'ml-app-base-core' ), 'device_id' => (int) $device_id ) );
+		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Aparelho registrado.', 'ml-app-base-core' ), 'device_id' => (int) $device_id ) );
 	}
 
 	/**
@@ -449,12 +471,12 @@ class ML_App_Base_Core_REST_API {
 		$device_uuid = isset( $params['device_uuid'] ) ? sanitize_text_field( $params['device_uuid'] ) : '';
 
 		if ( empty( $device_uuid ) ) {
-			return ML_App_Base_Core_Response::error( 'device_uuid_required', __( 'device_uuid is required.', 'ml-app-base-core' ), 400 );
+			return ML_App_Base_Core_Response::error( 'device_uuid_required', __( 'Informe device_uuid.', 'ml-app-base-core' ), 400 );
 		}
 
 		ML_App_Base_Core_Devices_Repository::unregister( $user->id, $device_uuid );
 
-		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Device unregistered successfully.', 'ml-app-base-core' ) ) );
+		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Aparelho removido.', 'ml-app-base-core' ) ) );
 	}
 
 	/**
@@ -498,13 +520,13 @@ class ML_App_Base_Core_REST_API {
 			return ML_App_Base_Core_Response::error(
 				'invalid_item_type',
 				/* translators: %s: Allowed types list */
-				sprintf( __( 'item_type must be one of: %s.', 'ml-app-base-core' ), implode( ', ', ML_App_Base_Core_Favorites_Repository::ALLOWED_TYPES ) ),
+				sprintf( __( 'item_type precisa ser um destes: %s.', 'ml-app-base-core' ), implode( ', ', ML_App_Base_Core_Favorites_Repository::ALLOWED_TYPES ) ),
 				400
 			);
 		}
 
 		if ( empty( $item_id ) ) {
-			return ML_App_Base_Core_Response::error( 'item_id_required', __( 'item_id is required.', 'ml-app-base-core' ), 400 );
+			return ML_App_Base_Core_Response::error( 'item_id_required', __( 'Informe item_id.', 'ml-app-base-core' ), 400 );
 		}
 
 		$fav_id = ML_App_Base_Core_Favorites_Repository::add(
@@ -540,10 +562,10 @@ class ML_App_Base_Core_REST_API {
 		$deleted = ML_App_Base_Core_Favorites_Repository::remove( $id, $user->id );
 
 		if ( ! $deleted ) {
-			return ML_App_Base_Core_Response::not_found( __( 'Favorite not found or does not belong to this user.', 'ml-app-base-core' ) );
+			return ML_App_Base_Core_Response::not_found( __( 'Favorito não encontrado nesta conta.', 'ml-app-base-core' ) );
 		}
 
-		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Favorite removed.', 'ml-app-base-core' ) ) );
+		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Favorito removido.', 'ml-app-base-core' ) ) );
 	}
 
 	/**
@@ -580,13 +602,13 @@ class ML_App_Base_Core_REST_API {
 		$prefs   = array();
 
 		foreach ( $allowed as $key ) {
-			if ( array_key_exists( $key, $params ) ) {
+			if ( is_array( $params ) && array_key_exists( $key, $params ) ) {
 				$prefs[ $key ] = (bool) $params[ $key ];
 			}
 		}
 
 		if ( empty( $prefs ) ) {
-			return ML_App_Base_Core_Response::error( 'no_fields', __( 'No valid preference fields provided.', 'ml-app-base-core' ), 400 );
+			return ML_App_Base_Core_Response::error( 'no_fields', __( 'Nenhuma preferência válida foi enviada.', 'ml-app-base-core' ), 400 );
 		}
 
 		ML_App_Base_Core_Consents_Repository::update( $user->id, $prefs );
@@ -646,10 +668,10 @@ class ML_App_Base_Core_REST_API {
 		$result = ML_App_Base_Core_Notifications_Repository::mark_read( $id, $user->id );
 
 		if ( ! $result ) {
-			return ML_App_Base_Core_Response::not_found( __( 'Notification not found or does not belong to this user.', 'ml-app-base-core' ) );
+			return ML_App_Base_Core_Response::not_found( __( 'Aviso não encontrado nesta conta.', 'ml-app-base-core' ) );
 		}
 
-		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Notification marked as read.', 'ml-app-base-core' ) ) );
+		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Aviso marcado como lido.', 'ml-app-base-core' ) ) );
 	}
 
 	/**
@@ -666,7 +688,7 @@ class ML_App_Base_Core_REST_API {
 
 		ML_App_Base_Core_Notifications_Repository::mark_all_read( $user->id );
 
-		return ML_App_Base_Core_Response::success( array( 'message' => __( 'All notifications marked as read.', 'ml-app-base-core' ) ) );
+		return ML_App_Base_Core_Response::success( array( 'message' => __( 'Todos os avisos foram marcados como lidos.', 'ml-app-base-core' ) ) );
 	}
 
 }

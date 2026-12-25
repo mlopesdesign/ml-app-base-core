@@ -984,7 +984,7 @@ class ML_App_Base_Core_Admin {
 
 	public static function render_cardapios_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'ml-app-base-core' ) );
+			wp_die( esc_html__( 'Você não tem permissão para acessar esta página.', 'ml-app-base-core' ) );
 		}
 
 		$edit_id = isset( $_GET['edit'] ) ? absint( $_GET['edit'] ) : 0;
@@ -1021,7 +1021,7 @@ class ML_App_Base_Core_Admin {
 
 	public static function render_categories_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'ml-app-base-core' ) );
+			wp_die( esc_html__( 'Você não tem permissão para acessar esta página.', 'ml-app-base-core' ) );
 		}
 
 		$edit_id = isset( $_GET['edit'] ) ? absint( $_GET['edit'] ) : 0;
@@ -1061,7 +1061,7 @@ class ML_App_Base_Core_Admin {
 
 	public static function render_items_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'ml-app-base-core' ) );
+			wp_die( esc_html__( 'Você não tem permissão para acessar esta página.', 'ml-app-base-core' ) );
 		}
 
 		$edit_id     = isset( $_GET['edit'] ) ? absint( $_GET['edit'] ) : 0;
@@ -1227,7 +1227,7 @@ class ML_App_Base_Core_Admin {
 				<tr><th scope="row"><label for="cardapio_parent_id">Categoria pai</label></th><td><select id="cardapio_parent_id" name="cardapio_parent_id"><option value="0">Categoria principal</option><?php foreach ( $parents as $parent ) : if ( $id && (int) $parent['id'] === (int) $id ) { continue; } ?><option value="<?php echo esc_attr( $parent['id'] ); ?>" <?php selected( $parent_id, (int) $parent['id'] ); ?>><?php echo esc_html( $parent['title'] ); ?></option><?php endforeach; ?></select><p class="description">Use categoria principal para Bebidas/Petiscos. Selecione uma categoria pai para criar subcategoria como Cervejas, Drinks, Churrasco.</p></td></tr>
 				<tr><th scope="row"><label for="cardapio_slug">Slug</label></th><td><input type="text" id="cardapio_slug" name="cardapio_slug" class="regular-text" value="<?php echo esc_attr( $cardapio['slug'] ?? '' ); ?>"><p class="description">Se ficar vazio, será gerado pelo nome.</p></td></tr>
 				<tr><th scope="row"><label for="cardapio_description">Descrição</label></th><td><textarea id="cardapio_description" name="cardapio_description" rows="3" class="large-text"><?php echo esc_textarea( $cardapio['description'] ?? '' ); ?></textarea></td></tr>
-				<tr><th scope="row"><label for="cardapio_image_url">Foto da categoria</label></th><td><input type="hidden" id="cardapio_image_id" name="cardapio_image_id" value="<?php echo esc_attr( $cardapio['image_id'] ?? 0 ); ?>"><input type="url" id="cardapio_image_url" name="cardapio_image_url" class="regular-text" value="<?php echo esc_attr( $image_url ); ?>"> <button type="button" class="button" id="mlab-select-cardapio-image">Selecionar mídia</button><p class="description">Foto usada na Home do Cardápio para representar esta categoria, como Bebidas, Petiscos ou Comidas.</p><div id="mlab-cardapio-image-preview" style="margin-top:10px;<?php echo empty( $image_url ) ? 'display:none;' : ''; ?>"><img src="<?php echo esc_url( $image_url ); ?>" alt="" style="max-width:180px;height:auto;border:1px solid #dcdcde;border-radius:4px;background:#fff;"></div></td></tr>
+				<tr><th scope="row"><label for="cardapio_image_url">Foto da categoria</label></th><td><input type="hidden" id="cardapio_image_id" name="cardapio_image_id" value="<?php echo esc_attr( $cardapio['image_id'] ?? 0 ); ?>"><input type="url" id="cardapio_image_url" name="cardapio_image_url" class="regular-text" value="<?php echo esc_attr( $image_url ); ?>"> <button type="button" class="button" id="mlab-select-cardapio-image">Selecionar mídia</button><p class="description">Foto usada na Home do Cardápio para representar esta categoria, como Bebidas, Petiscos ou Comidas.</p><div id="mlab-cardapio-image-preview" style="margin-top:10px;<?php echo empty( $image_url ) ? 'display:none;' : ''; ?>"><img src="<?php echo esc_url( $image_url ); ?>" alt="" style="max-width:180px;height:auto;border:1px solid #3A3A3A;border-radius:4px;background:#2D2D2D;"></div></td></tr>
 				<tr><th scope="row"><label for="cardapio_show_on_home">Home do Cardápio</label></th><td><label><input type="checkbox" id="cardapio_show_on_home" name="cardapio_show_on_home" value="1" <?php checked( ! array_key_exists( 'show_on_home', $cardapio ) || ! empty( $cardapio['show_on_home'] ) ); ?>> Exibir esta categoria na Home do Cardápio</label><p class="description">Use para controlar quais categorias aparecem como cards principais no app.</p></td></tr>
 				<tr><th scope="row"><label for="cardapio_order">Ordem</label></th><td><input type="number" id="cardapio_order" name="cardapio_order" class="small-text" value="<?php echo esc_attr( $cardapio['order'] ?? 0 ); ?>"></td></tr>
 				<tr><th scope="row"><label for="cardapio_status">Status</label></th><td><select id="cardapio_status" name="cardapio_status"><option value="active" <?php selected( $cardapio['status'] ?? 'active', 'active' ); ?>>Ativo</option><option value="inactive" <?php selected( $cardapio['status'] ?? 'active', 'inactive' ); ?>>Inativo</option></select></td></tr>
@@ -1361,7 +1361,7 @@ class ML_App_Base_Core_Admin {
 				<tr><th scope="row"><label for="item_featured">Destaque/Promoção</label></th><td><label><input type="checkbox" id="item_featured" name="item_featured" value="1" <?php checked( ! empty( $item['featured'] ) ); ?>> Destacar este item na Home e no Cardápio</label><p class="description">Quando marcado, o item aparece como destaque/promoção na Home do aplicativo e na Home do Cardápio.</p></td></tr>
 				<tr><th scope="row"><label for="item_promo_label">Texto do destaque</label></th><td><input type="text" id="item_promo_label" name="item_promo_label" class="regular-text" placeholder="Ex.: Promoção, Mais vendido, Destaque do dia" value="<?php echo esc_attr( $item['promo_label'] ?? '' ); ?>"></td></tr>
 				<tr><th scope="row"><label for="item_promo_price">Preço promocional</label></th><td><input type="text" id="item_promo_price" name="item_promo_price" class="regular-text" placeholder="Ex.: R$ 19,90" value="<?php echo esc_attr( $item['promo_price'] ?? '' ); ?>"></td></tr>
-				<tr><th scope="row"><label for="item_image_url">Foto</label></th><td><input type="hidden" id="item_image_id" name="item_image_id" value="<?php echo esc_attr( $item['image_id'] ?? 0 ); ?>"><input type="url" id="item_image_url" name="item_image_url" class="regular-text" value="<?php echo esc_attr( $item['image_url'] ?? '' ); ?>"> <button type="button" class="button" id="mlab-select-menu-image">Selecionar mídia</button><p class="description">Use a biblioteca de mídia ou cole uma URL absoluta.</p><div id="mlab-menu-image-preview" style="margin-top:10px;<?php echo empty( $item['image_url'] ) ? 'display:none;' : ''; ?>"><img src="<?php echo esc_url( $item['image_url'] ?? '' ); ?>" alt="" style="max-width:180px;height:auto;border:1px solid #dcdcde;border-radius:4px;background:#fff;"></div></td></tr>
+				<tr><th scope="row"><label for="item_image_url">Foto</label></th><td><input type="hidden" id="item_image_id" name="item_image_id" value="<?php echo esc_attr( $item['image_id'] ?? 0 ); ?>"><input type="url" id="item_image_url" name="item_image_url" class="regular-text" value="<?php echo esc_attr( $item['image_url'] ?? '' ); ?>"> <button type="button" class="button" id="mlab-select-menu-image">Selecionar mídia</button><p class="description">Use a biblioteca de mídia ou cole uma URL absoluta.</p><div id="mlab-menu-image-preview" style="margin-top:10px;<?php echo empty( $item['image_url'] ) ? 'display:none;' : ''; ?>"><img src="<?php echo esc_url( $item['image_url'] ?? '' ); ?>" alt="" style="max-width:180px;height:auto;border:1px solid #3A3A3A;border-radius:4px;background:#2D2D2D;"></div></td></tr>
 				<tr><th scope="row"><label for="item_order">Ordem</label></th><td><input type="number" id="item_order" name="item_order" class="small-text" value="<?php echo esc_attr( $item['order'] ?? 0 ); ?>"></td></tr>
 				<tr><th scope="row"><label for="item_status">Status</label></th><td><select id="item_status" name="item_status"><option value="active" <?php selected( $item['status'] ?? 'active', 'active' ); ?>>Ativo</option><option value="inactive" <?php selected( $item['status'] ?? 'active', 'inactive' ); ?>>Inativo</option></select></td></tr>
 			</table>
@@ -1479,10 +1479,11 @@ class ML_App_Base_Core_Admin {
 		?>
 		<section class="mlab-admin-hero">
 			<div class="mlab-admin-hero-brand">
-				<div class="mlab-admin-hero-mark" aria-hidden="true"><span>ML</span></div>
+				<div class="mlab-admin-hero-mark"><img src="<?php echo esc_url( ML_APP_BASE_CORE_URL . 'assets/images/logo-ml.png' ); ?>" alt="ML Lopes Design" width="56" height="56"></div>
 				<div class="mlab-admin-hero-copy">
 					<span class="mlab-admin-eyebrow">Backend base de aplicativo</span>
 					<h1><?php echo esc_html( $title ); ?></h1>
+					<span class="mlab-wordmark" translate="no">ML Lopes Design</span>
 					<?php if ( $subtitle ) : ?><p class="mlab-admin-intro"><?php echo esc_html( $subtitle ); ?></p><?php endif; ?>
 				</div>
 			</div>
@@ -1521,7 +1522,7 @@ class ML_App_Base_Core_Admin {
 
 	public static function render_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'ml-app-base-core' ) );
+			wp_die( esc_html__( 'Você não tem permissão para acessar esta página.', 'ml-app-base-core' ) );
 		}
 
 		$active_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'dashboard';
@@ -1587,7 +1588,7 @@ class ML_App_Base_Core_Admin {
 							<table class="form-table">
 								<tr><th scope="row"><label for="push_title">Título</label></th><td><input type="text" id="push_title" name="push_title" required class="regular-text"></td></tr>
 								<tr><th scope="row"><label for="push_message">Mensagem</label></th><td><textarea id="push_message" name="push_message" required class="regular-text" rows="3"></textarea></td></tr>
-								<tr><th scope="row"><label for="push_image_url">Imagem/Banner</label></th><td><input type="url" id="push_image_url" name="image_url" class="regular-text" placeholder="https://.../banner.jpg"> <button type="button" class="button" id="mlab-select-push-image">Selecionar da mídia</button> <button type="button" class="button" id="mlab-clear-push-image">Limpar</button><p class="description">Use a biblioteca de mídia para escolher banner/foto do evento ou cole uma URL. O push simples continua funcionando sem imagem.</p><div id="mlab-push-image-preview" style="display:none;margin-top:10px;"><img src="" alt="Prévia" style="max-width:260px;height:auto;border:1px solid #dcdcde;border-radius:4px;background:#fff;"></div></td></tr>
+								<tr><th scope="row"><label for="push_image_url">Imagem/Banner</label></th><td><input type="url" id="push_image_url" name="image_url" class="regular-text" placeholder="https://.../banner.jpg"> <button type="button" class="button" id="mlab-select-push-image">Selecionar da mídia</button> <button type="button" class="button" id="mlab-clear-push-image">Limpar</button><p class="description">Use a biblioteca de mídia para escolher banner/foto do evento ou cole uma URL. O push simples continua funcionando sem imagem.</p><div id="mlab-push-image-preview" style="display:none;margin-top:10px;"><img src="" alt="Prévia" style="max-width:260px;height:auto;border:1px solid #3A3A3A;border-radius:4px;background:#2D2D2D;"></div></td></tr>
 								<tr><th scope="row"><label for="target_type">Destino</label></th><td><select id="target_type" name="target_type"><option value="home">Home / Geral</option><option value="event">Evento</option><option value="news">Notícia</option><option value="about">Sobre</option><option value="custom_url">URL externa</option></select></td></tr>
 								<tr><th scope="row"><label for="target_id">ID ou Link de Destino</label></th><td><input type="text" id="target_id" name="target_id" class="regular-text" placeholder="ID do evento/notícia ou URL"><p class="description">Obrigatório para favoritos do evento/notícia.</p></td></tr>
 								<tr><th scope="row"><label for="audience">Público</label></th><td><select id="audience" name="audience"><option value="all">Todos os dispositivos</option><option value="favorites_only">Somente usuários que favoritaram este evento/notícia</option></select></td></tr>
@@ -1703,7 +1704,7 @@ class ML_App_Base_Core_Admin {
 			echo '<td>' . esc_html( $row->created_at ) . '</td>';
 			echo '<td>' . esc_html( $row->title ) . '</td>';
 			if ( ! empty( $row->image_url ) ) {
-				echo '<td><img src="' . esc_url( $row->image_url ) . '" alt="" style="max-width:72px;height:auto;border-radius:4px;border:1px solid #dcdcde;background:#fff;"></td>';
+				echo '<td><img src="' . esc_url( $row->image_url ) . '" alt="" style="max-width:72px;height:auto;border-radius:4px;border:1px solid #3A3A3A;background:#2D2D2D;"></td>';
 			} else {
 				echo '<td>—</td>';
 			}
@@ -1758,7 +1759,7 @@ class ML_App_Base_Core_Admin {
 			echo '<td>' . esc_html( $row->created_at ) . '</td>';
 			echo '<td>' . esc_html( $row->notification_type ) . '</td>';
 			echo '<td>' . esc_html( $row->status ) . '</td>';
-			echo '<td><pre style="white-space:pre-wrap;max-height:220px;overflow:auto;background:#f6f7f7;padding:10px;border-radius:6px;">' . esc_html( $summary ) . '</pre></td>';
+			echo '<td><pre style="white-space:pre-wrap;max-height:220px;overflow:auto;background:#2D2D2D;padding:10px;border-radius:6px;">' . esc_html( $summary ) . '</pre></td>';
 			echo '<td><form method="post" action="" onsubmit="return confirm(\'Apagar este log técnico?\');">';
 			wp_nonce_field( 'ml_app_base_action', 'ml_app_base_nonce' );
 			echo '<input type="hidden" name="action" value="delete_notification_log"><input type="hidden" name="log_id" value="' . esc_attr( $row->id ) . '">';
@@ -1803,7 +1804,7 @@ class ML_App_Base_Core_Admin {
 		if ( is_array( $result ) ) {
 			$debug = wp_json_encode( $result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
 			echo '<h4>Último resultado do debugger</h4>';
-			echo '<pre style="white-space:pre-wrap;max-height:320px;overflow:auto;background:#f6f7f7;padding:12px;border-radius:6px;">' . esc_html( $debug ) . '</pre>';
+			echo '<pre style="white-space:pre-wrap;max-height:320px;overflow:auto;background:#2D2D2D;padding:12px;border-radius:6px;">' . esc_html( $debug ) . '</pre>';
 		}
 	}
 
