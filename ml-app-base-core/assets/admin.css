@@ -775,3 +775,13 @@ body[class*="_page_ml-app-base"] #wpbody-content code{background-color:#2D2D2D;c
 body[class*="_page_ml-app-base"] #wpbody-content .notice{border-left-color:#E8711A}
 .mlab-wordmark{display:block;margin:-6px 0 8px;color:#E8711A;font-size:13px;font-weight:700;letter-spacing:.04em}
 .mlab-admin-hero-mark img{display:block;width:56px;height:56px}
+
+/* Toasts legiveis: sucesso verde, erro vermelho, texto sempre com contraste. */
+html body .mlpb-toast.mlpb-toast-success,html body .mlcatp-toast.mlcatp-toast-success{background:#1E7B34!important;border-color:#1E7B34!important;color:#FFFFFF!important}
+html body .mlpb-toast.mlpb-toast-success *,html body .mlpb-toast.mlpb-toast-success::before,html body .mlpb-toast.mlpb-toast-success *::before,html body .mlcatp-toast.mlcatp-toast-success *,html body .mlcatp-toast.mlcatp-toast-success::before,html body .mlcatp-toast.mlcatp-toast-success *::before{color:#FFFFFF!important;fill:#FFFFFF!important}
+html body .mlpb-toast.mlpb-toast-error,html body .mlcatp-toast.mlcatp-toast-error{background:#B42318!important;border-color:#B42318!important;color:#FFFFFF!important}
+html body .mlpb-toast.mlpb-toast-error *,html body .mlpb-toast.mlpb-toast-error::before,html body .mlpb-toast.mlpb-toast-error *::before,html body .mlcatp-toast.mlcatp-toast-error *,html body .mlcatp-toast.mlcatp-toast-error::before,html body .mlcatp-toast.mlcatp-toast-error *::before{color:#FFFFFF!important;fill:#FFFFFF!important}
+html body .mlpb-toast.mlpb-toast-warning,html body .mlcatp-toast.mlcatp-toast-warning{background:#E8711A!important;border-color:#E8711A!important;color:#1F1F1F!important}
+html body .mlpb-toast.mlpb-toast-warning *,html body .mlpb-toast.mlpb-toast-warning::before,html body .mlpb-toast.mlpb-toast-warning *::before,html body .mlcatp-toast.mlcatp-toast-warning *,html body .mlcatp-toast.mlcatp-toast-warning::before,html body .mlcatp-toast.mlcatp-toast-warning *::before{color:#1F1F1F!important;fill:#1F1F1F!important}
+html body .mlpb-toast.mlpb-toast-info,html body .mlcatp-toast.mlcatp-toast-info{background:#2D2D2D!important;border-color:#2D2D2D!important;color:#FFFFFF!important}
+html body .mlpb-toast.mlpb-toast-info *,html body .mlpb-toast.mlpb-toast-info::before,html body .mlpb-toast.mlpb-toast-info *::before,html body .mlcatp-toast.mlcatp-toast-info *,html body .mlcatp-toast.mlcatp-toast-info::before,html body .mlcatp-toast.mlcatp-toast-info *::before{color:#FFFFFF!important;fill:#FFFFFF!important}
