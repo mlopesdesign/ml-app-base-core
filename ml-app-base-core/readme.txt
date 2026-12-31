@@ -4,7 +4,7 @@ Tags: mobile app, rest api, firebase, fcm, notifications, menu, events, news, ga
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.2.3
+Stable tag: 1.2.4
 License: GPLv2 or later
 
 Base WordPress backend for reusable native mobile apps.
@@ -22,6 +22,9 @@ REST namespace: /wp-json/ml-app-base/v1
 Upload the ZIP as a normal WordPress plugin and activate it.
 
 == Changelog ==
+
+= 1.2.4 =
+* Contraste e legibilidade: texto de botoes, abas, listas, campos, foco e avisos sempre legivel (paleta ML).
 
 = 1.2.3 =
 * Contraste e legibilidade: texto de botoes, abas, listas, campos, foco e avisos sempre legivel (paleta ML).
